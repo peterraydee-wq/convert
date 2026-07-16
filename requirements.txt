@@ -1,0 +1,5 @@
+pyyaml
+toml
+markdown
+fpdf2
+pillow
