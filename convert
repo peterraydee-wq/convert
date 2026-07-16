@@ -1,0 +1,83 @@
+#!/usr/bin/env python3
+import sys
+import os
+from converters import perform_conversion
+from tui import start_tui
+
+def print_help():
+    print("""
+============================================================
+              __                                 _
+  ___ ___  _ __ __   __ ___ _ __ | |_    _ __  _   _
+ / __/ _ \\| '_ \\\\ \\ / // _ \\ '__|| __|  | '_ \\| | | |
+| (_| (_) | | | |\\ V /|  __/ |   | |_ _ | |_) | |_| |
+ \\___\\___/|_| |_| \\_/  \\___|_|    \\__(_)| .__/ \\__, |
+                                        |_|    |___/
+============================================================
+A truly versatile, interactive TUI/CLI File Converter tool.
+Inspired by p2r3/convert.
+
+Usage:
+  1. Interactive TUI:
+     $ convert
+
+  2. Direct CLI conversion:
+     $ convert <input.file> <output.file>
+
+Supported conversion pairs:
+  - JSON <-> YAML (e.g. .json <-> .yaml, .yml)
+  - JSON <-> TOML (e.g. .json <-> .toml)
+  - YAML <-> TOML (e.g. .yaml, .yml <-> .toml)
+  - CSV  -> JSON (e.g. .csv -> .json)
+  - CSV  -> YAML (e.g. .csv -> .yaml)
+  - JSON -> CSV  (e.g. .json -> .csv)
+  - YAML -> CSV  (e.g. .yaml -> .csv)
+  - Markdown -> HTML (e.g. .md, .markdown -> .html)
+  - Text/MD/JSON/YAML -> PDF (e.g. .txt, .md, .json, .yaml -> .pdf)
+
+Other pairs default to text representation if output extension is .txt or .html.
+""")
+
+def main():
+    if len(sys.argv) == 1:
+        # Start TUI mode
+        try:
+            start_tui()
+        except KeyboardInterrupt:
+            print("\nExited File Converter.")
+        except Exception as e:
+            print(f"\nError running TUI: {e}")
+            print("Please try running in standard CLI mode: convert <input_file> <output_file>")
+    elif len(sys.argv) == 2 and sys.argv[1] in ("-h", "--help", "help"):
+        print_help()
+    elif len(sys.argv) == 3:
+        input_path = sys.argv[1]
+        output_path = sys.argv[2]
+
+        if not os.path.exists(input_path):
+            print(f"Error: Input file '{input_path}' does not exist.")
+            sys.exit(1)
+
+        try:
+            with open(input_path, 'r', encoding='utf-8', errors='ignore') as f:
+                content = f.read()
+
+            converted_data, is_binary = perform_conversion(input_path, output_path, content)
+
+            if is_binary:
+                with open(output_path, 'wb') as f:
+                    f.write(converted_data)
+            else:
+                with open(output_path, 'w', encoding='utf-8') as f:
+                    f.write(converted_data)
+
+            print(f"Successfully converted '{input_path}' to '{output_path}'!")
+        except Exception as e:
+            print(f"Conversion Error: {e}")
+            sys.exit(1)
+    else:
+        print("Invalid arguments. Use 'convert --help' or 'convert' with no arguments to start TUI.")
+        sys.exit(1)
+
+if __name__ == "__main__":
+    main()
