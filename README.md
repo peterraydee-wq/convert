@@ -7,7 +7,7 @@
 \__/\___/_//_/___/\__/_/  \__/ 
 ```
 
-**convert** is a truly versatile, universal terminal-based File Converter TUI and CLI tool. Inspired by the web-based multi-converter **p2r3/convert**, this application runs natively in your terminal with beautiful responsive curses interfaces and rich text-previews.
+**convert** is a truly versatile, universal terminal-based File Converter TUI and CLI tool. Inspired by the web-based multi-converter **p2r3/convert**, this application runs natively in your terminal with beautiful responsive curses interfaces and rich text-previews. It has first-class compatibility with both **macOS** and **Linux**.
 
 ---
 
@@ -16,7 +16,8 @@
 - 🖥️ **Interactive Terminal TUI**: Fast, responsive keyboard-driven navigation using Python's standard `curses` library.
 - 📂 **Auto-Preview**: Real-time text/document content preview right inside the terminal when specifying an input file!
 - ⚡ **Seamless CLI Mode**: Need a fast non-interactive conversion? Use the direct terminal parameters.
-- 🦄 **Versatile Format support**: Convert between modern data, structured markup, and documents instantly.
+- 🦄 **Versatile Format support**: Convert between modern data, structured markup, documents, and rich images instantly.
+- 🐧🍎 **Multi-Platform Ready**: Fully supported and tested on Linux & macOS terminal environments.
 
 ---
 
@@ -33,6 +34,7 @@ Our universal parser resolves and supports the following format pairings:
 - **YAML** $\rightarrow$ **CSV**
 - **Markdown / MD** $\rightarrow$ **HTML**
 - **Plain Text / MD / JSON / YAML** $\rightarrow$ **PDF**
+- **Images**: Seamless conversions between **PNG**, **JPEG / JPG**, **WEBP**, **GIF**, **BMP**, **TIFF**, and **TGA**.
 
 ---
 
@@ -40,13 +42,19 @@ Our universal parser resolves and supports the following format pairings:
 
 To use **convert**, ensure you have Python 3 installed.
 
-First, clone this repository or download its source, and install the lightweight requirements:
+### On macOS:
+Install Python 3 via Homebrew if needed, then set up the repository:
 ```bash
-pip install -r requirements.txt
+brew install python
+pip3 install -r requirements.txt
+chmod +x convert
 ```
 
-Mark the converter script as executable:
+### On Linux (Ubuntu/Debian):
 ```bash
+sudo apt update
+sudo apt install python3 python3-pip
+pip3 install -r requirements.txt
 chmod +x convert
 ```
 
@@ -72,6 +80,12 @@ To perform quick, non-interactive transformations:
 
 #### Examples:
 ```bash
+# Convert a PNG image to highly optimized WEBP
+./convert image.png image.webp
+
+# Convert a JPEG image to BMP
+./convert picture.jpg bitmap.bmp
+
 # Convert a JSON configuration to clean TOML
 ./convert config.json config.toml
 

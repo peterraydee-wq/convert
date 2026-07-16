@@ -3,6 +3,8 @@ import sys
 import os
 import subprocess
 import tempfile
+from PIL import Image
+import io
 
 class TestCLI(unittest.TestCase):
     def setUp(self):
@@ -38,6 +40,26 @@ class TestCLI(unittest.TestCase):
         with open(out_path, "r") as f:
             data = f.read()
             self.assertIn("key: value", data)
+
+    def test_image_png_to_webp_cli(self):
+        in_path = os.path.join(self.temp_dir.name, "input.png")
+        out_path = os.path.join(self.temp_dir.name, "output.webp")
+
+        # Create valid input PNG
+        img = Image.new("RGBA", (16, 16), color="green")
+        img.save(in_path, format="PNG")
+
+        result = subprocess.run(
+            ["python3", "./convert", in_path, out_path],
+            capture_output=True,
+            text=True
+        )
+        self.assertEqual(result.returncode, 0)
+        self.assertTrue(os.path.exists(out_path))
+
+        # Load and verify format
+        with Image.open(out_path) as out_img:
+            self.assertEqual(out_img.format, "WEBP")
 
     def test_invalid_arguments(self):
         result = subprocess.run(
