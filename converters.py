@@ -8,6 +8,8 @@ import toml
 import markdown
 from fpdf import FPDF
 from fpdf.enums import XPos, YPos
+from PIL import Image
+import io
 
 # Format definition categories and definitions.
 # Inspired by p2r3/convert's versatility, we define our supported converter functions.
@@ -47,7 +49,6 @@ def convert_json_to_csv(content: str) -> str:
         raise ValueError("JSON must be a list of objects to convert to CSV")
     if not data:
         return ""
-    import io
     output = io.StringIO()
     headers = data[0].keys()
     writer = csv.DictWriter(output, fieldnames=headers)
@@ -66,7 +67,6 @@ def convert_yaml_to_csv(content: str) -> str:
         raise ValueError("YAML must be a list of objects to convert to CSV")
     if not data:
         return ""
-    import io
     output = io.StringIO()
     headers = data[0].keys()
     writer = csv.DictWriter(output, fieldnames=headers)
@@ -124,9 +124,28 @@ def convert_txt_to_pdf(content: str) -> bytes:
 
     return bytes(pdf.output())
 
+# Image conversions
+# Supports conversions between PNG, JPEG, WEBP, GIF, BMP, TIFF
+def convert_image(content_bytes: bytes, out_ext: str) -> bytes:
+    # Open image from bytes
+    in_io = io.BytesIO(content_bytes)
+    img = Image.open(in_io)
+
+    # Handle transparent channel if saving to formats that do not support transparency (like JPEG)
+    out_format = out_ext.upper()
+    if out_format in ("JPG", "JPEG"):
+        out_format = "JPEG"
+        if img.mode in ("RGBA", "LA", "P"):
+            img = img.convert("RGB")
+
+    out_io = io.BytesIO()
+    img.save(out_io, format=out_format)
+    return out_io.getvalue()
+
 # High-level route selection based on file extensions.
+# Accepts both str content or bytes content.
 # Returns (converted_content_str_or_bytes, is_binary_flag)
-def perform_conversion(input_path: str, output_path: str, content: str) -> tuple:
+def perform_conversion(input_path: str, output_path: str, content) -> tuple:
     _, in_ext = os.path.splitext(input_path.lower())
     _, out_ext = os.path.splitext(output_path.lower())
 
@@ -136,41 +155,50 @@ def perform_conversion(input_path: str, output_path: str, content: str) -> tuple
     if not in_ext or not out_ext:
         raise ValueError("Both input and output file paths must have extensions.")
 
-    # Standard pairings
     pair = (in_ext, out_ext)
 
+    # Detect if image conversion
+    image_extensions = {"png", "jpg", "jpeg", "webp", "gif", "bmp", "tiff", "tga"}
+    if in_ext in image_extensions and out_ext in image_extensions:
+        # Expect content to be bytes or convertible to bytes
+        content_bytes = content if isinstance(content, bytes) else content.encode('utf-8', errors='ignore')
+        return convert_image(content_bytes, out_ext), True
+
+    # Standard text conversions expect string content
+    content_str = content.decode('utf-8', errors='ignore') if isinstance(content, bytes) else content
+
     if pair == ("json", "yaml") or pair == ("json", "yml"):
-        return convert_json_to_yaml(content), False
+        return convert_json_to_yaml(content_str), False
     elif (pair == ("yaml", "json") or pair == ("yml", "json")):
-        return convert_yaml_to_json(content), False
+        return convert_yaml_to_json(content_str), False
     elif pair == ("json", "toml"):
-        return convert_json_to_toml(content), False
+        return convert_json_to_toml(content_str), False
     elif pair == ("toml", "json"):
-        return convert_toml_to_json(content), False
+        return convert_toml_to_json(content_str), False
     elif (pair == ("yaml", "toml") or pair == ("yml", "toml")):
-        return convert_yaml_to_toml(content), False
+        return convert_yaml_to_toml(content_str), False
     elif pair == ("toml", "yaml") or pair == ("toml", "yml"):
-        return convert_toml_to_yaml(content), False
+        return convert_toml_to_yaml(content_str), False
     elif pair == ("csv", "json"):
-        return convert_csv_to_json(content), False
+        return convert_csv_to_json(content_str), False
     elif pair == ("json", "csv"):
-        return convert_json_to_csv(content), False
+        return convert_json_to_csv(content_str), False
     elif pair == ("csv", "yaml") or pair == ("csv", "yml"):
-        return convert_csv_to_yaml(content), False
+        return convert_csv_to_yaml(content_str), False
     elif (pair == ("yaml", "csv") or pair == ("yml", "csv")):
-        return convert_yaml_to_csv(content), False
+        return convert_yaml_to_csv(content_str), False
     elif (pair == ("md", "html") or pair == ("markdown", "html")):
-        return convert_markdown_to_html(content), False
+        return convert_markdown_to_html(content_str), False
     elif (pair == ("txt", "pdf") or pair == ("md", "pdf") or pair == ("markdown", "pdf") or pair == ("json", "pdf") or pair == ("yaml", "pdf") or pair == ("yml", "pdf")):
-        return convert_txt_to_pdf(content), True
+        return convert_txt_to_pdf(content_str), True
     else:
         # Fallback/Universal attempt: if they convert text to txt, we just return the text!
         if out_ext == "txt":
-            return content, False
+            return content_str, False
         # If output is html and input is txt, wrap it in pre/html
         elif out_ext == "html" and in_ext == "txt":
             import html
-            safe_content = html.escape(content)
+            safe_content = html.escape(content_str)
             html_content = f"<!DOCTYPE html><html><body><pre>{safe_content}</pre></body></html>"
             return html_content, False
         else:

@@ -56,7 +56,7 @@ class ConverterTUI:
 
             # If it's a known binary file extension, show binary notice
             _, ext = os.path.splitext(self.input_file.lower())
-            if ext in ('.pdf', '.png', '.jpg', '.jpeg', '.gif', '.webp', '.zip', '.tar', '.gz', '.db'):
+            if ext in ('.pdf', '.png', '.jpg', '.jpeg', '.gif', '.webp', '.zip', '.tar', '.gz', '.db', '.bmp', '.tiff', '.tga'):
                 self.preview_lines = ["[Binary File - Preview Not Available]"]
                 return
 
@@ -214,9 +214,17 @@ class ConverterTUI:
         self.draw()
 
         try:
-            # Read input file
-            with open(self.input_file, 'r', encoding='utf-8', errors='ignore') as f:
-                content = f.read()
+            # Read input file in binary or text depending on extension
+            _, in_ext = os.path.splitext(self.input_file.lower())
+            in_ext = in_ext.lstrip('.')
+            image_extensions = {"png", "jpg", "jpeg", "webp", "gif", "bmp", "tiff", "tga"}
+
+            if in_ext in image_extensions:
+                with open(self.input_file, 'rb') as f:
+                    content = f.read()
+            else:
+                with open(self.input_file, 'r', encoding='utf-8', errors='ignore') as f:
+                    content = f.read()
 
             converted_data, is_binary = perform_conversion(self.input_file, self.output_file, content)
 

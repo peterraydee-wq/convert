@@ -15,7 +15,7 @@ def print_help():
                                         |_|    |___/
 ============================================================
 A truly versatile, interactive TUI/CLI File Converter tool.
-Inspired by p2r3/convert.
+Inspired by p2r3/convert. Compatible with Linux & macOS.
 
 Usage:
   1. Interactive TUI:
@@ -34,6 +34,7 @@ Supported conversion pairs:
   - YAML -> CSV  (e.g. .yaml -> .csv)
   - Markdown -> HTML (e.g. .md, .markdown -> .html)
   - Text/MD/JSON/YAML -> PDF (e.g. .txt, .md, .json, .yaml -> .pdf)
+  - Images -> Images (e.g. .png, .jpg, .jpeg, .webp, .gif, .bmp, .tiff, .tga)
 
 Other pairs default to text representation if output extension is .txt or .html.
 """)
@@ -59,8 +60,18 @@ def main():
             sys.exit(1)
 
         try:
-            with open(input_path, 'r', encoding='utf-8', errors='ignore') as f:
-                content = f.read()
+            # For images or generic fallback we might want to read bytes
+            # Determine if we should read binary or text
+            _, in_ext = os.path.splitext(input_path.lower())
+            in_ext = in_ext.lstrip('.')
+            image_extensions = {"png", "jpg", "jpeg", "webp", "gif", "bmp", "tiff", "tga"}
+
+            if in_ext in image_extensions:
+                with open(input_path, 'rb') as f:
+                    content = f.read()
+            else:
+                with open(input_path, 'r', encoding='utf-8', errors='ignore') as f:
+                    content = f.read()
 
             converted_data, is_binary = perform_conversion(input_path, output_path, content)
 

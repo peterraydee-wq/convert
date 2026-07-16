@@ -2,6 +2,8 @@ import unittest
 import os
 import tempfile
 from converters import perform_conversion
+from PIL import Image
+import io
 
 class TestConverters(unittest.TestCase):
     def test_json_to_yaml(self):
@@ -42,6 +44,33 @@ class TestConverters(unittest.TestCase):
         self.assertTrue(is_bin)
         self.assertTrue(isinstance(result, bytes))
         self.assertTrue(result.startswith(b"%PDF"))
+
+    def test_image_png_to_jpeg(self):
+        # Generate dummy 10x10 PNG image bytes
+        img = Image.new("RGBA", (10, 10), color="blue")
+        png_io = io.BytesIO()
+        img.save(png_io, format="PNG")
+        png_bytes = png_io.getvalue()
+
+        result_bytes, is_bin = perform_conversion("image.png", "image.jpeg", png_bytes)
+        self.assertTrue(is_bin)
+        self.assertTrue(isinstance(result_bytes, bytes))
+
+        # Verify it can be loaded as JPEG
+        out_img = Image.open(io.BytesIO(result_bytes))
+        self.assertEqual(out_img.format, "JPEG")
+
+    def test_image_bmp_to_webp(self):
+        img = Image.new("RGB", (10, 10), color="red")
+        bmp_io = io.BytesIO()
+        img.save(bmp_io, format="BMP")
+        bmp_bytes = bmp_io.getvalue()
+
+        result_bytes, is_bin = perform_conversion("img.bmp", "img.webp", bmp_bytes)
+        self.assertTrue(is_bin)
+
+        out_img = Image.open(io.BytesIO(result_bytes))
+        self.assertEqual(out_img.format, "WEBP")
 
 if __name__ == "__main__":
     unittest.main()
